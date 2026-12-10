@@ -3,13 +3,12 @@ export interface Topic {
   count: number; with_code: number; new_30d: number; updated: string
 }
 export interface Paper {
-  id: string                     // stable ID (DOI / arXiv / OpenAlex / generated)
+  id: string
   title: string; authors: string; date: string; venue: string
   links: [string, string][]; code: string; seen: string; year: string
-  also: [string, string][]       // other versions: [venue, url]
-  first: string                  // first appearance (arXiv) when date is published version
+  also: [string, string][]
+  first: string
   kind: Kind
-  // enriched fields (added by crawler/build pipeline)
   doi?: string
   arxiv_id?: string
   openalex_id?: string
@@ -19,23 +18,34 @@ export interface Paper {
   citations?: number
   citation_source?: string
   citation_updated?: string
-  related?: string[]             // precomputed related paper IDs
+  related?: string[]
   code_repo?: string
   code_stars?: number
   code_updated?: string
-  discussion?: string[]          // outbound discussion URLs
-  venue_id?: string              // normalized venue identifier
-  review_url?: string            // OpenReview or review link
-  bibtex?: string                // precomputed BibTeX
-  tldr?: string                  // optional TLDR summary
-  version?: string               // arXiv version or metadata version
+  discussion?: string[]
+  venue_id?: string
+  review_url?: string
+  bibtex?: string
+  tldr?: string
+  version?: string
 }
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || ''
 export const dataUrl = (file: string) => `${base}/data/${file}`
 const FRESH: RequestInit = { cache: 'no-cache' }
+const DATA_DIR = typeof window === 'undefined' ? 'public/data' : ''
+
+async function loadJsonFromFs(file: string) {
+  if (typeof window !== 'undefined') return null
+  const fs = await import('fs')
+  const path = await import('path')
+  const filePath = path.join(process.cwd(), DATA_DIR, file)
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'))
+}
 
 export async function loadTopics(): Promise<Topic[]> {
+  const fsData = await loadJsonFromFs('topics.json')
+  if (fsData) return fsData
   const r = await fetch(dataUrl('topics.json'), FRESH)
   if (!r.ok) throw new Error(`topics.json ${r.status}`)
   return r.json()
@@ -59,9 +69,16 @@ export const venueLabel = (v: string) => v.startsWith(FAMILY) ? `${v.slice(1)} (
 type Row = [string, string[] | string, string, string, Record<string, string>, string, string, [string, string][]?, string?]
 
 export async function loadPapers(key: string): Promise<Paper[]> {
-  const r = await fetch(dataUrl(`${key}.json`), FRESH)
-  if (!r.ok) throw new Error(`${key}.json ${r.status}`)
-  const { papers } = (await r.json()) as { papers: Row[] }
+  const fsData = await loadJsonFromFs(`${key}.json`)
+  let papers: Row[]
+  if (fsData) {
+    papers = fsData.papers
+  } else {
+    const r = await fetch(dataUrl(`${key}.json`), FRESH)
+    if (!r.ok) throw new Error(`${key}.json ${r.status}`)
+    const data = (await r.json()) as { papers: Row[] }
+    papers = data.papers
+  }
   return papers.map(([title, authors, date, venue, links, code, seen, also, first]) => {
     const linkEntries = Object.entries(links)
     const extracted = extractIds(linkEntries)

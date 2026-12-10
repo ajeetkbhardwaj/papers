@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import type { Paper } from '@/app/page'
+import type { Paper } from '@/lib/data'
 
 const LAST_VISIT_KEY = 'papers-last-visit-v1'
 

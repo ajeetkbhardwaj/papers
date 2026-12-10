@@ -68,6 +68,8 @@ export default function PaperExplorer({ initialTopic, topicTitle, topicAbout }: 
   const [sort, setSort] = useState<SortState>({ key: 'date', dir: 'desc' })
   const [view, setView] = useState<View>('table')
   const [size, setSize] = useState(100)
+  const topic = initialTopic
+  const setTopic = (key: string) => { urlTopic.current = key; setRaw(EMPTY) }
   const [page, setPage] = useState(1)
   const set = (patch: Partial<Filters>) => setRaw(r => ({ ...r, ...patch }))
 
@@ -121,7 +123,7 @@ export default function PaperExplorer({ initialTopic, topicTitle, topicAbout }: 
     let alive = true
     setError(null)
     loadTopics()
-      .then(ts => { if (!alive) return; setTopics(ts); setTopic(ts.find(t => t.key === urlTopic.current)?.key || ts[0]?.key || '') })
+      .then(ts => { if (!alive) return; setTopics(ts) })
       .catch(() => { if (alive) { setError('Could not load topics. Check your connection and retry.'); setLoading(false) } })
     return () => { alive = false }
   }, [retryKey])
@@ -198,7 +200,7 @@ export default function PaperExplorer({ initialTopic, topicTitle, topicAbout }: 
   const toggleSave = (p: Paper) => {
     const saved = isPaperSaved(p)
     if (saved) { unsavePaper(p); setSavedPapers(s => s.filter(sp => sp.id !== `${p.title}|${p.date}|${p.venue}`.slice(0, 100))) }
-    else { savePaper(p); setSavedPapers(s => [...s, { id: `${p.title}|${p.date}|${p.venue}`.slice(0, 100), title: p.title, authors: p.authors, date: p.date, venue: p.venue, links: p.links, code: p.code, savedAt: new Date().toISOString() }]) }
+    else { savePaper(p); setSavedPapers(s => [...s, { ...p, seen: p.date, year: p.date.slice(0, 4), also: [], first: '', kind: 'other' as const }]) }
   }
   const copyLink = (p: Paper) => { navigator.clipboard.writeText(p.links[0]?.[1] || window.location.href).catch(() => {}) }
   const copyCite = (p: Paper) => { navigator.clipboard.writeText(toBibtex([p])).catch(() => {}) }
@@ -213,8 +215,6 @@ export default function PaperExplorer({ initialTopic, topicTitle, topicAbout }: 
   if (raw.source) chips.push([`source: ${raw.source}`, () => set({ source: '' })])
   if (raw.code) chips.push(['with code', () => set({ code: false })])
   if (raw.kind) chips.push([KINDS.find(k => k[0] === raw.kind)![1].toLowerCase(), () => set({ kind: '' })])
-
-  const topic = initialTopic // use the static topic from params
 
   return (
     <>
@@ -375,7 +375,7 @@ export default function PaperExplorer({ initialTopic, topicTitle, topicAbout }: 
         currentTopic={topic}
         setTopic={setTopic}
         raw={raw}
-        setRaw={setRaw}
+        setRaw={set}
         filteredCount={filtered.length}
         onDownload={download}
         view={view}

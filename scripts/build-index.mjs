@@ -9,7 +9,7 @@ import fs from 'fs'
 import path from 'path'
 
 const DATA_DIR = path.resolve('public/data')
-const LARGE_TOPICS = ['federated', 'rag']  // >5MB each
+const LARGE_TOPICS = ['federated', 'rag']
 const INDEX_FIELDS = ['title', 'authors', 'date', 'venue', 'year', 'links', 'code', 'seen', 'id']
 
 function loadJson(file) {
@@ -22,6 +22,26 @@ function saveJson(file, data) {
   console.log(`Generated ${file} (${(size/1024).toFixed(1)} KB)`)
 }
 
+function rowToPaper(row) {
+  const [title, authors, date, venue, links, code, seen, also, first] = row
+  const year = date?.slice(0, 4) || ''
+  const authorStr = Array.isArray(authors) ? authors.join(', ') : (authors || '')
+  const linkEntries = Object.entries(links || {})
+  return {
+    title: title || '',
+    authors: authorStr,
+    date: date || '',
+    venue: venue || '',
+    links: linkEntries,
+    code: code || '',
+    seen: seen || '',
+    year,
+    also: also || [],
+    first: first || '',
+    id: `${title}|${date}|${venue}`.slice(0, 100)
+  }
+}
+
 function createSlimPaper(p, fields = INDEX_FIELDS) {
   const slim = {}
   for (const f of fields) slim[f] = p[f]
@@ -31,7 +51,6 @@ function createSlimPaper(p, fields = INDEX_FIELDS) {
 function main() {
   const topics = loadJson('topics.json')
 
-  // Global index: topic -> count, updated
   const index = {}
   for (const t of topics) {
     index[t.key] = { count: t.count, updated: t.updated, with_code: t.with_code }
@@ -40,13 +59,11 @@ function main() {
 
   for (const topic of topics) {
     const data = loadJson(`${topic.key}.json`)
-    const papers = data.papers
+    const papers = data.papers.map(rowToPaper)
 
-    // Slim index for this topic
     const slim = papers.map(p => createSlimPaper(p))
     saveJson(`${topic.key}-index.json`, slim)
 
-    // Year shards for large topics
     if (LARGE_TOPICS.includes(topic.key)) {
       const byYear = {}
       for (const p of papers) {

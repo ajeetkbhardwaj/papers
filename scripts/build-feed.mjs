@@ -19,6 +19,22 @@ function loadJson(file) {
   return JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'))
 }
 
+function rowToPaper(row) {
+  const [title, authors, date, venue, links, code, seen, also, first] = row
+  const authorStr = Array.isArray(authors) ? authors.join(', ') : (authors || '')
+  return {
+    title: title || '',
+    authors: authorStr,
+    date: date || '',
+    venue: venue || '',
+    links: Object.entries(links || {}),
+    code: code || '',
+    seen: seen || '',
+    also: also || [],
+    first: first || ''
+  }
+}
+
 function formatRfc822(dateStr) {
   const d = new Date(dateStr)
   return d.toUTCString()
@@ -74,7 +90,7 @@ function buildAtom(items, title, link, description) {
 
 function paperToFeedItem(p, topicKey, baseUrl) {
   const url = `${baseUrl}?topic=${topicKey}&q=${encodeURIComponent(p.title)}`
-  const desc = `${p.authors || 'Anonymous'}\n${p.venue} (${p.date})\n${p.abstract || p.title}`
+  const desc = `${p.authors || 'Anonymous'}\n${p.venue} (${p.date})\n${p.title}`
   return { title: p.title, link: url, date: p.date, description: desc }
 }
 
@@ -82,11 +98,12 @@ function main() {
   const topics = loadJson('topics.json')
   const allItems = []
 
-  // Per-topic feeds
   for (const topic of topics) {
     const data = loadJson(`${topic.key}.json`)
-    const items = data.papers
+    const papers = data.papers.map(rowToPaper)
+    const items = papers
       .map(p => paperToFeedItem(p, topic.key, BASE_URL))
+      .filter(item => item.date && !isNaN(new Date(item.date).getTime()))
       .sort((a, b) => new Date(b.date) - new Date(a.date))
       .slice(0, 50)
 
@@ -100,7 +117,6 @@ function main() {
     allItems.push(...items)
   }
 
-  // Overall feed
   const overallItems = allItems
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 100)

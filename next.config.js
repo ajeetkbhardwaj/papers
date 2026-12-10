@@ -12,6 +12,16 @@ const nextConfig = {
   assetPrefix: basePath,
   images: { unoptimized: isGhPages },
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        path: false,
+      }
+    }
+    return config
+  },
 }
 
 module.exports = nextConfig

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useMemo } from 'react'
 import { GitHub, Download } from './icons'
-import type { Paper } from '@/app/page'
+import type { Paper } from '@/lib/data'
 import { repoName } from '@/lib/data'
 
 interface PaperDetailSheetProps {
@@ -61,16 +61,14 @@ export default function PaperDetailSheet({
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+}, [onClose])
 
-  if (!paper) return null
-
-  const url = paper.links[0]?.[1]
-  const repo = repoName(paper.code)
+  const url = paper?.links[0]?.[1]
+  const repo = paper ? repoName(paper.code) : ''
 
   const formatDate = (d: string) => d
 
-  const bibtex = `@article{${paper.id.replace(/[^a-zA-Z0-9]/g, '')},
+  const bibtex = paper ? `@article{${paper.id.replace(/[^a-zA-Z0-9]/g, '')},
   title = {${paper.title.replace(/[{}]/g, '')}},
   author = {${paper.authors.replace(/ and /g, ' and ')}},
   journal = {${paper.venue}},
@@ -80,32 +78,28 @@ export default function PaperDetailSheet({
   ${paper.openalex_id ? `openalex = {${paper.openalex_id}},` : ''}
   ${paper.links[0]?.[1] ? `url = {${paper.links[0][1]}},` : ''}
   ${paper.code ? `note = {Code: ${paper.code}},` : ''}
-}`
+}` : ''
 
   const newSince = useMemo(() => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10) }, [])
 
   const related = useMemo(() => {
+    if (!paper) return []
     return relatedPapers
       .filter(p => p.title !== paper.title || p.date !== paper.date || p.venue !== paper.venue)
       .map(p => {
         let score = 0
-        // Exact ID matches (highest confidence)
         if (paper.doi && p.doi && paper.doi === p.doi) score += 10
         if (paper.arxiv_id && p.arxiv_id && paper.arxiv_id === p.arxiv_id) score += 10
         if (paper.openalex_id && p.openalex_id && paper.openalex_id === p.openalex_id) score += 10
-        // Venue match
         if (p.venue === paper.venue) score += 3
-        // Author overlap
         if (p.authors && paper.authors) {
           const setA = new Set(p.authors.toLowerCase().split(', '))
           const setB = new Set(paper.authors.toLowerCase().split(', '))
           for (const x of setA) if (setB.has(x)) score += 2
         }
-        // Title word overlap
         const wordsA = new Set(p.title.toLowerCase().split(/\s+/).filter(w => w.length > 3))
         const wordsB = new Set(paper.title.toLowerCase().split(/\s+/).filter(w => w.length > 3))
         for (const w of wordsA) if (wordsB.has(w)) score += 1
-        // Kind match
         if (p.kind === paper.kind) score += 1
         return { paper: p, score }
       })
@@ -116,6 +110,8 @@ export default function PaperDetailSheet({
   }, [paper, relatedPapers])
 
   const newSinceDate = newSince
+
+  if (!paper) return null
 
   return (
     <div className="fixed inset-0 z-[50] flex" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -193,9 +189,8 @@ export default function PaperDetailSheet({
                 {related.map((p, i) => (
                   <button
                     key={p.title + i}
-                    onClick={() => { /* handled by parent via onOpen */ }}
-                    className="w-full text-left p-3 rounded-lg border border-line bg-surface hover:border-accent/50 hover:bg-accent-soft/50 dark:border-line-dark dark:hover:bg-accent-softdark/50 text-left transition"
                     onClick={() => window.dispatchEvent(new CustomEvent('open-related-paper', { detail: p }))}
+                    className="w-full text-left p-3 rounded-lg border border-line bg-surface hover:border-accent/50 hover:bg-accent-soft/50 dark:border-line-dark dark:hover:bg-accent-softdark/50 text-left transition"
                   >
                     <p className="font-medium text-sm hover:text-accent dark:hover:text-accent-dark">{p.title}</p>
                     <p className="text-xs muted mt-1">{p.venue} · {p.date}</p>
@@ -217,15 +212,15 @@ export default function PaperDetailSheet({
   ${paper.code ? `note = {Code: ${paper.code}},` : ''}
 }`}</pre>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button onClick={onCite} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-line/50 dark:border-line-dark dark:hover:bg-line-dark/50">
+<div className="flex flex-wrap gap-2">
+              <button onClick={() => paper && onCite(paper)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-line/50 dark:border-line-dark dark:hover:bg-line-dark/50">
                 <Download className="h-4 w-4" /> Copy BibTeX
               </button>
-              <button onClick={onCopyLink} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-line/50 dark:border-line-dark dark:hover:bg-line-dark/50">
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+              <button onClick={() => paper && onCopyLink(paper)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-line/50 dark:border-line-dark dark:hover:bg-line-dark/50">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
                 Copy link
               </button>
-              <button onClick={onSave} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ${isSaved ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'border border-line hover:bg-line/50 dark:border-line-dark dark:hover:bg-line-dark/50'}`}>
+              <button onClick={() => paper && onSave(paper)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ${isSaved ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'border border-line hover:bg-line/50 dark:border-line-dark dark:hover:bg-line-dark/50'}`}>
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={isSaved ? '0' : '2'} strokeLinecap="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
                 {isSaved ? 'Saved' : 'Save'}
               </button>

@@ -1,4 +1,5 @@
-import type { Paper, Filters } from '@/app/page'
+import type { Paper } from '@/lib/data'
+import type { Filters } from '@/app/page'
 
 function escapeBibtex(str: string): string {
   return str

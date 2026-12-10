@@ -1,0 +1,62 @@
+[
+ {
+  "key": "llm_serving",
+  "title": "LLM Serving",
+  "about": "Systems for serving large language models: request scheduling and SLOs, KV-cache and in-context caching, speculative decoding, disaggregated prefill/decode, and RAG / compound-AI serving.",
+  "count": 7298,
+  "with_code": 780,
+  "new_30d": 1042,
+  "repo": "mtuann/llm-serving-papers",
+  "updated": "2026-11-28"
+ },
+ {
+  "key": "rag",
+  "title": "RAG",
+  "about": "Retrieval-augmented generation: retrievers and indexes for LLMs, RAG pipelines, GraphRAG, agentic and multimodal RAG, evaluation, robustness and security.",
+  "count": 23427,
+  "with_code": 1401,
+  "new_30d": 1554,
+  "repo": "mtuann/rag-papers",
+  "updated": "2026-11-28"
+ },
+ {
+  "key": "agent_cdn",
+  "title": "Agent CDN",
+  "about": "Content-delivery and network infrastructure for LLMs and AI agents: KV-cache and knowledge delivery networks, edge, in-network and semantic caching, web caches for agent and crawler traffic, and the agentic web.",
+  "count": 492,
+  "with_code": 25,
+  "new_30d": 69,
+  "repo": "mtuann/agent-cdn-papers",
+  "updated": "2026-11-28"
+ },
+ {
+  "key": "backdoor_attack",
+  "title": "Backdoor Learning",
+  "about": "Backdoor (trojan) attacks on machine-learning models and defenses against them, including federated and LLM settings.",
+  "count": 4637,
+  "with_code": 448,
+  "new_30d": 186,
+  "repo": "mtuann/backdoor-ai-resources",
+  "updated": "2026-11-28"
+ },
+ {
+  "key": "unlearning",
+  "title": "Machine Unlearning",
+  "about": "Removing the influence of specific data from trained models: exact and approximate unlearning, evaluation and LLM unlearning.",
+  "count": 3904,
+  "with_code": 371,
+  "new_30d": 205,
+  "repo": "mtuann/machine-unlearning-papers",
+  "updated": "2026-11-28"
+ },
+ {
+  "key": "federated",
+  "title": "Federated Learning",
+  "about": "Training models across many clients without sharing raw data: optimization, heterogeneity, privacy, robustness and systems.",
+  "count": 38651,
+  "with_code": 1118,
+  "new_30d": 1139,
+  "repo": "mtuann/federated-learning-updated-papers",
+  "updated": "2026-11-28"
+ }
+]

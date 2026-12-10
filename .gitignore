@@ -14,7 +14,6 @@
 /build
 
 # Generated data (built at build time)
-/public/data/*.json
 /public/feed*.xml
 /public/sitemap.xml
 /public/robots.txt

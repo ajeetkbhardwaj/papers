@@ -14,7 +14,7 @@ import { savePaper, unsavePaper, isPaperSaved, getSavedPapers, getSavedSearches,
 import { toBibtex, toRIS, toMarkdown, downloadBibtex, downloadRIS, downloadMarkdown, downloadCSV } from '@/lib/export'
 
 type View = 'table' | 'cards'
-interface Filters {
+export interface Filters {
   q: string; title: string; author: string; venues: string[]
   y1: string; y2: string; source: string; code: boolean; kind: '' | Kind
 }
@@ -213,7 +213,7 @@ export default function Home() {
   const toggleSave = (p: Paper) => {
     const saved = isPaperSaved(p)
     if (saved) { unsavePaper(p); setSavedPapers(s => s.filter(sp => sp.id !== `${p.title}|${p.date}|${p.venue}`.slice(0, 100))) }
-    else { savePaper(p); setSavedPapers(s => [...s, { id: `${p.title}|${p.date}|${p.venue}`.slice(0, 100), title: p.title, authors: p.authors, date: p.date, venue: p.venue, links: p.links, code: p.code, savedAt: new Date().toISOString() }]) }
+    else { savePaper(p); setSavedPapers(s => [...s, { ...p, seen: p.date, year: p.date.slice(0, 4), also: [], first: '', kind: 'other' as const }]) }
   }
   const copyLink = (p: Paper) => {
     const url = p.links[0]?.[1] || window.location.href
@@ -392,7 +392,7 @@ export default function Home() {
       currentTopic={topic}
       setTopic={setTopic}
       raw={raw}
-      setRaw={setRaw}
+      setRaw={set}
       filteredCount={filtered.length}
       onDownload={download}
       view={view}

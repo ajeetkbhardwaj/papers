@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Search } from './icons'
-import type { Topic, Filters } from '@/app/page'
+import type { Topic } from '@/lib/data'
+import type { Filters } from '@/app/page'
 
 interface CommandPaletteProps {
   isOpen: boolean
@@ -27,10 +28,13 @@ const SECTIONS = [
 
 type SectionKey = 'search' | 'topics' | 'actions'
 
-interface ActionItem {
+interface CommandItem {
   label: string
   shortcut?: string
-  onSelect: () => void
+  action?: () => void
+  onSelect?: () => void
+  section?: string
+  disabled?: boolean
 }
 
 export default function CommandPalette({
@@ -71,20 +75,21 @@ export default function CommandPalette({
           shortcut: currentTopic === t.key ? '✓' : '',
           action: () => { setTopic(t.key); setRaw({ q: '', title: '', author: '', venues: [], y1: '', y2: '', source: '', code: false, kind: '' }); onClose() },
           section: 'topics',
+          disabled: false,
         }))
     }
-    const actions: ActionItem[] = [
-      { label: 'Toggle table / cards', shortcut: 't / c', action: () => { setView(view === 'table' ? 'cards' : 'table'); onClose() } },
-      { label: `Sort by ${sort.key} ${sort.dir === 'asc' ? '↑' : '↓'}`, shortcut: '', action: () => { /* cycle sort */ }, disabled: true },
-      { label: 'Export CSV', shortcut: '⌘E', action: () => { onDownload(); onClose() }, disabled: filteredCount === 0 },
-      { label: 'Clear all filters', shortcut: '⌘⌫', action: () => { setRaw({ q: '', title: '', author: '', venues: [], y1: '', y2: '', source: '', code: false, kind: '' }); onClose() } },
-      { label: 'Open shortcuts help', shortcut: '?', action: () => { /* TODO */ onClose() } },
+    const actions: CommandItem[] = [
+      { label: 'Toggle table / cards', shortcut: 't / c', onSelect: () => { setView(view === 'table' ? 'cards' : 'table'); onClose() } },
+      { label: `Sort by ${sort.key} ${sort.dir === 'asc' ? '↑' : '↓'}`, shortcut: '', onSelect: () => { /* cycle sort */ }, disabled: true },
+      { label: 'Export CSV', shortcut: '⌘E', onSelect: () => { onDownload(); onClose() }, disabled: filteredCount === 0 },
+      { label: 'Clear all filters', shortcut: '⌘⌫', onSelect: () => { setRaw({ q: '', title: '', author: '', venues: [], y1: '', y2: '', source: '', code: false, kind: '' }); onClose() } },
+      { label: 'Open shortcuts help', shortcut: '?', onSelect: () => { /* TODO */ onClose() } },
     ]
     return actions.filter(a => a.label.toLowerCase().includes(q))
   }, [section, query, topics, currentTopic, raw.q, filteredCount, view, sort])
 
   const filteredItems = items.filter((_, i) => !items[i].disabled)
-  const activeItem = filteredItems[activeIndex]
+  const activeItem = filteredItems[activeIndex] as CommandItem | undefined
 
   useEffect(() => {
     if (isOpen) {
@@ -101,7 +106,7 @@ export default function CommandPalette({
       if (e.key === 'Escape') { onClose(); return }
       if (e.key === 'ArrowDown') { e.preventDefault(); setActiveIndex(i => Math.min(i + 1, filteredItems.length - 1)) }
       if (e.key === 'ArrowUp') { e.preventDefault(); setActiveIndex(i => Math.max(i - 1, 0)) }
-      if (e.key === 'Enter' && activeItem && !activeItem.disabled) { activeItem.action() }
+      if (e.key === 'Enter' && activeItem && !activeItem.disabled) { activeItem.action?.(); activeItem.onSelect?.() }
       if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); setSection(s => s === 'search' ? 'actions' : s === 'topics' ? 'search' : 'topics'); setActiveIndex(0) }
       if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); setSection(s => s === 'actions' ? 'search' : s === 'search' ? 'topics' : 'actions'); setActiveIndex(0) }
     }
@@ -111,8 +116,8 @@ export default function CommandPalette({
 
   if (!isOpen) return null
 
-  const onItemKey = (e: React.KeyboardEvent, idx: number) => {
-    if (e.key === 'Enter' && !items[idx].disabled) items[idx].action()
+  const onItemKey = (e: React.KeyboardEvent, item: CommandItem) => {
+    if (e.key === 'Enter' && !item.disabled) { item.action?.(); item.onSelect?.() }
   }
 
   return (
@@ -152,8 +157,8 @@ export default function CommandPalette({
                           role="option"
                           aria-selected={isActive}
                           aria-disabled={item.disabled}
-                          onClick={() => { if (!item.disabled) item.action() }}
-                          onKeyDown={e => onItemKey(e, items.indexOf(item))}
+                          onClick={() => { if (!item.disabled) { (item as CommandItem).action?.(); (item as CommandItem).onSelect?.() } }}
+                          onKeyDown={e => onItemKey(e, item as CommandItem)}
                           className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-sm ${isActive ? 'bg-accent-soft text-accent dark:bg-accent-softdark dark:text-accent-dark' : 'hover:bg-line/50 dark:hover:bg-line-dark/50'} ${item.disabled ? 'opacity-40' : ''}`}
                         >
                           <span>{item.label}</span>

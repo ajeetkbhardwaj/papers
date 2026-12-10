@@ -3,7 +3,9 @@ import { useState, useMemo } from 'react'
 import { FAMILY, venueLabel } from '@/lib/data'
 import VenueFilter from './VenueFilter'
 import { Download } from './icons'
-import type { Filters, SortKey, SortState, Paper } from '@/app/page'
+import type { Filters } from '@/app/page'
+import type { Paper } from '@/lib/data'
+import type { SortKey, SortState } from '@/components/PaperTable'
 
 interface FilterBarProps {
   raw: Filters
